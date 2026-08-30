@@ -38,7 +38,7 @@
     <script>
         let datasData = [];
         let textsData = [];
-        let cardMap = new Map();
+        let cardMap = []; // 改用陣列存放完整結合後的卡片資料
 
         async function initDeckEditor() {
             try {
@@ -61,7 +61,7 @@
                     textMap.set(item.id, item.name);
                 });
 
-                // 組合資料：將 datas 與 texts 透過 id 結合
+                // 組合資料：將 datas 與 texts 透過 id 結合，精確抓取卡名
                 cardMap = datasData.map(card => ({
                     id: card.id,
                     name: textMap.get(card.id) || "未知卡片",
@@ -95,7 +95,7 @@
                     <span class="card-id">[${card.id}]</span>
                 `;
                 
-                // 點擊加入牌組範例互動
+                // 點擊加入牌組互動
                 cardEl.addEventListener('click', () => {
                     addCardToDeck(card);
                 });
