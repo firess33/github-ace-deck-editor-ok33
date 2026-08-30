@@ -224,13 +224,7 @@
     <div id="pool-sidebar">
         <h3>模擬卡池</h3>
         <div class="pool-list" id="cardPool">
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="1001" data-name="青眼白龍">青眼白龍 (1001)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="1002" data-name="黑魔導">黑魔導 (1002)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="1003" data-name="真紅眼黑龍">真紅眼黑龍 (1003)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="2001" data-name="星塵龍">星塵龍 (2001)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="2002" data-name="青眼究極龍">青眼究極龍 (2002)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="3001" data-name="強欲之壺">強欲之壺 (3001)</div>
-            <div class="pool-item" draggable="true" ondragstart="dragStartPool(event)" data-id="3002" data-name="死者甦醒">死者甦醒 (3002)</div>
+            <!-- 透過 JS 從 JSON 動態載入 -->
         </div>
     </div>
 
@@ -240,16 +234,78 @@
         };
         let currentDeckName = Object.keys(decks)[0] || "新牌組";
 
-        const cardNames = {
-            "1001": "青眼白龍", "1002": "黑魔導", "1003": "真紅眼黑龍",
-            "2001": "星塵龍", "2002": "青眼究極龍",
-            "3001": "強欲之壺", "3002": "死者甦醒"
-        };
+        // 用來存放從 JSON 讀取並合併後的對應表 (key: id, value: name)
+        let cardNames = {};
 
-        function init() {
+        async function init() {
+            try {
+                // 同時讀取根目錄下的 cards.json 與 sets.json
+                const [cardsRes, setsRes] = await Promise.all([
+                    fetch('cards.json'),
+                    fetch('sets.json')
+                ]);
+
+                const cardsData = await cardsRes.json();
+                const setsData = await setsRes.json();
+
+                // 處理 cards.json 並建立對應表（假設資料格式是陣列包含 { id, name }）
+                if (Array.isArray(cardsData)) {
+                    cardsData.forEach(card => {
+                        cardNames[card.id] = card.name;
+                    });
+                } else if (typeof cardsData === 'object') {
+                    // 如果本身就是物件格式 { "id": "name" }
+                    Object.assign(cardNames, cardsData);
+                }
+
+                // 處理 sets.json 並建立對應表
+                if (Array.isArray(setsData)) {
+                    setsData.forEach(card => {
+                        cardNames[card.id] = card.name;
+                    });
+                } else if (typeof setsData === 'object') {
+                    Object.assign(cardNames, setsData);
+                }
+
+                // 渲染模擬卡池畫面
+                renderCardPool();
+
+            } catch (error) {
+                console.error('讀取 JSON 失敗，請確認檔案是否存在於根目錄或是否透過 Live Server 開啟：', error);
+            }
+
             renderDeckList();
             loadDeckToEditor();
-            setupPoolRightClick();
+        }
+
+        // 動態渲染右側模擬卡池
+        function renderCardPool() {
+            const poolContainer = document.getElementById('cardPool');
+            poolContainer.innerHTML = '';
+
+            // 走訪合併後的 cardNames 把每一張卡印出來
+            Object.keys(cardNames).forEach(cardId => {
+                const cardName = cardNames[cardId];
+                console.log(`載入卡池 - 卡號 ID: ${cardId}, 卡名: ${cardName}`);
+
+                const item = document.createElement('div');
+                item.className = 'pool-item';
+                item.draggable = true;
+                item.setAttribute('data-id', cardId);
+                item.setAttribute('data-name', cardName);
+                item.innerText = `${cardName} (${cardId})`;
+
+                // 拖曳開始
+                item.addEventListener('dragstart', dragStartPool);
+
+                // 卡池區右鍵：直接加到 Main 牌組
+                item.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    addCard(cardId, 'main');
+                });
+
+                poolContainer.appendChild(item);
+            });
         }
 
         function renderDeckList() {
@@ -370,17 +426,6 @@
             saveCurrentDeck();
         }
 
-        // 卡池區右鍵：直接加到 Main 牌組
-        function setupPoolRightClick() {
-            document.querySelectorAll('.pool-item').forEach(item => {
-                item.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    const cardId = item.getAttribute('data-id');
-                    addCard(cardId, 'main');
-                });
-            });
-        }
-
         function createNewDeck() {
             let name = prompt("請輸入新牌組名稱：", "新牌組");
             if (!name) return;
@@ -433,6 +478,7 @@
             a.click();
         }
 
+        // 啟動初始化
         init();
     </script>
 </body>
