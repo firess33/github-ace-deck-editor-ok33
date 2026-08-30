@@ -1,479 +1,131 @@
 <!DOCTYPE html>
-<html lang="zh-TW">
+<html lang="zh-Hant">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Web Deck Editor (Simplified Right Click)</title>
+    <title>遊戲王牌組編輯器</title>
     <style>
-        :root {
-            --bg-color: #121212;
-            --panel-bg: #1e1e1e;
-            --border-color: #333;
-            --accent-color: #00bcd4;
-            --text-color: #e0e0e0;
-            --danger-color: #f44336;
-        }
-
-        body {
-            margin: 0;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            display: flex;
-            height: 100vh;
-            overflow: hidden;
-            user-select: none;
-        }
-
-        #sidebar {
-            width: 260px;
-            background-color: var(--panel-bg);
-            border-right: 1px solid var(--border-color);
-            display: flex;
-            flex-direction: column;
-            padding: 15px;
-            box-sizing: border-box;
-        }
-
-        h2, h3 { margin-top: 0; color: #fff; font-size: 1.1rem; }
-
-        .deck-list {
-            flex-grow: 1;
-            overflow-y: auto;
-            border: 1px solid var(--border-color);
-            background: #151515;
-            border-radius: 4px;
-            margin-bottom: 15px;
-        }
-
-        .deck-item {
-            padding: 10px;
-            cursor: pointer;
-            border-bottom: 1px solid #222;
-            transition: background 0.2s;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
-        }
-
-        .deck-item:hover { background: #2a2a2a; }
-        .deck-item.active { background: #005f73; color: #fff; }
-
-        #main-editor {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
-            padding: 15px;
-            box-sizing: border-box;
-            overflow-y: auto;
-            gap: 10px;
-        }
-
-        .toolbar {
-            display: flex;
-            gap: 8px;
-            background: var(--panel-bg);
-            padding: 8px;
-            border-radius: 6px;
-            border: 1px solid var(--border-color);
-            align-items: center;
-        }
-
-        button, input[type="text"] {
-            background: #2d2d2d;
-            color: var(--text-color);
-            border: 1px solid #444;
-            padding: 5px 10px;
-            border-radius: 4px;
-            cursor: pointer;
-            font-size: 0.85rem;
-        }
-
-        button:hover { background: #3d3d3d; border-color: var(--accent-color); }
-        button.primary { background: #007acc; border-color: #0098ff; color: #fff; }
-        button.danger { background: #5c1d1d; border-color: var(--danger-color); color: #ffcccc; }
-        input[type="text"]:focus { outline: none; border-color: var(--accent-color); }
-
-        .section-container {
-            background: var(--panel-bg);
-            border: 1px solid var(--border-color);
-            border-radius: 6px;
-            padding: 10px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .section-header {
-            display: flex;
-            justify-content: space-between;
-            margin-bottom: 8px;
-            font-weight: bold;
-            font-size: 0.9rem;
-        }
-
-        .card-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
-            gap: 6px;
-            min-height: 60px;
-            padding: 6px;
-            border-radius: 4px;
-            background: rgba(0,0,0,0.2);
-        }
-
-        #mainDeckGrid { border: 1px solid #4caf50; }
-        #extraDeckGrid { border: 1px solid #9c27b0; }
-        #sideDeckGrid { border: 1px solid #ffc107; }
-
-        .card-grid.drag-over {
-            background: rgba(0, 188, 212, 0.2);
-            border-color: var(--accent-color);
-        }
-
-        .card-slot {
-            background: #252525;
-            border: 1px solid #444;
-            border-radius: 3px;
-            height: 95px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 0.7rem;
-            text-align: center;
-            padding: 2px;
-            box-sizing: border-box;
-            cursor: grab;
-            position: relative;
-            transition: box-shadow 0.2s, border-color 0.2s;
-        }
-
-        .card-slot:hover {
-            border-color: var(--accent-color);
-            box-shadow: 0 0 5px rgba(0,188,212,0.5);
-        }
-
-        #pool-sidebar {
-            width: 240px;
-            background-color: var(--panel-bg);
-            border-left: 1px solid var(--border-color);
-            padding: 15px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .pool-list {
-            flex-grow: 1;
-            overflow-y: auto;
-            display: flex;
-            flex-direction: column;
-            gap: 5px;
-        }
-
-        .pool-item {
-            background: #252525;
-            padding: 7px;
-            border-radius: 3px;
-            border: 1px solid #333;
-            cursor: grab;
-            font-size: 0.8rem;
-        }
-        .pool-item:hover { background: #333; border-color: #666; }
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #1e1e1e; color: #fff; }
+        .container { display: flex; gap: 20px; }
+        .pool-section, .deck-section { flex: 1; background: #2d2d2d; padding: 15px; border-radius: 8px; }
+        .card-list { max-height: 600px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+        .card-item { background: #3c3c3c; padding: 8px 12px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; }
+        .card-item:hover { background: #505050; }
+        .card-id { color: #888; font-size: 0.9em; }
     </style>
 </head>
 <body>
 
-    <div id="sidebar">
-        <h2>牌組編輯器</h2>
-        <div class="deck-list" id="deckListContainer"></div>
-        <button class="primary" onclick="createNewDeck()">+ 新牌組</button>
-    </div>
-
-    <div id="main-editor">
-        <div class="toolbar">
-            <input type="text" id="deckNameInput" placeholder="牌組名稱" onchange="updateDeckName(this.value)">
-            <button onclick="saveCurrentDeck()">儲存</button>
-            <button class="danger" onclick="deleteCurrentDeck()">刪除</button>
-            <button onclick="exportDeckYDK()">匯出 (.ydk)</button>
-        </div>
-
-        <div class="section-container">
-            <div class="section-header">
-                <span style="color:#81c784;">Main Deck (主牌組)</span>
-                <span id="mainCount">0 / 50</span>
+    <h1>牌組編輯器</h1>
+    <div class="container">
+        <!-- 卡池區 -->
+        <div class="pool-section">
+            <h3>卡池列表</h3>
+            <input type="text" id="searchInput" placeholder="搜尋卡名或卡號..." style="width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box;">
+            <div id="cardPool" class="card-list">
+                <!-- 動態載入卡片 -->
             </div>
-            <div class="card-grid" id="mainDeckGrid" data-type="main" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)"></div>
         </div>
 
-        <div class="section-container">
-            <div class="section-header">
-                <span style="color:#ba68c8;">Extra Deck (額外)</span>
-                <span id="extraCount">0 / 15</span>
+        <!-- 牌組區 -->
+        <div class="deck-section">
+            <h3>我的牌組</h3>
+            <div id="deckList" class="card-list">
+                <!-- 放置已選卡片 -->
             </div>
-            <div class="card-grid" id="extraDeckGrid" data-type="extra" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)"></div>
-        </div>
-
-        <div class="section-container">
-            <div class="section-header">
-                <span style="color:#ffd54f;">Side Deck (副牌組)</span>
-                <span id="sideCount">0 / 15</span>
-            </div>
-            <div class="card-grid" id="sideDeckGrid" data-type="side" ondrop="dropHandler(event)" ondragover="dragOverHandler(event)" ondragleave="dragLeaveHandler(event)"></div>
-        </div>
-    </div>
-
-    <div id="pool-sidebar">
-        <h3>模擬卡池</h3>
-        <div class="pool-list" id="cardPool">
-            <!-- 透過 JS 從 JSON 動態載入 -->
         </div>
     </div>
 
     <script>
-        let decks = JSON.parse(localStorage.getItem('ydk_editor_decks')) || {
-            "範例牌組": { main: ["1001", "1002", "3001"], extra: ["2001"], side: [] }
-        };
-        let currentDeckName = Object.keys(decks)[0] || "新牌組";
+        let datasData = [];
+        let textsData = [];
+        let cardMap = new Map();
 
-        // 用來存放從 datas.json 與 texts.json 讀取並合併後的對應表 (key: id, value: name)
-        let cardNames = {};
-
-        async function init() {
+        async function initDeckEditor() {
             try {
-                // 同時讀取根目錄下的 datas.json 與 texts.json
+                // 同步讀取根目錄下的 datas.json 與 texts.json
                 const [datasRes, textsRes] = await Promise.all([
                     fetch('datas.json'),
                     fetch('texts.json')
                 ]);
 
-                const datasData = await datasRes.json();
-                const textsData = await textsRes.json();
-
-                // 處理 datas.json
-                if (Array.isArray(datasData)) {
-                    datasData.forEach(card => {
-                        if (card.id && card.name) cardNames[card.id] = card.name;
-                    });
-                } else if (typeof datasData === 'object') {
-                    Object.assign(cardNames, datasData);
+                if (!datasRes.ok || !textsRes.ok) {
+                    throw new Error('無法順利載入 datas.json 或 texts.json 檔案');
                 }
 
-                // 處理 texts.json
-                if (Array.isArray(textsData)) {
-                    textsData.forEach(card => {
-                        if (card.id && card.name) cardNames[card.id] = card.name;
-                    });
-                } else if (typeof textsData === 'object') {
-                    Object.assign(cardNames, textsData);
-                }
+                datasData = await datasRes.json();
+                textsData = await textsRes.json();
 
-                // 渲染模擬卡池畫面
-                renderCardPool();
+                // 建立 texts 的 Map 加速對應 (ID -> name)
+                const textMap = new Map();
+                textsData.forEach(item => {
+                    textMap.set(item.id, item.name);
+                });
 
+                // 組合資料：將 datas 與 texts 透過 id 結合
+                cardMap = datasData.map(card => ({
+                    id: card.id,
+                    name: textMap.get(card.id) || "未知卡片",
+                    atk: card.atk,
+                    def: card.def,
+                    level: card.level,
+                    race: card.race,
+                    attribute: card.attribute
+                }));
+
+                renderCardPool(cardMap);
             } catch (error) {
-                console.error('讀取 JSON 失敗，請確認 datas.json 與 texts.json 是否存在於根目錄，且是否透過 Live Server 開啟：', error);
+                console.error("載入卡片資料失敗：", error);
+                document.getElementById('cardPool').innerHTML = `<div style="color: #ff6b6b; padding: 10px;">讀取失敗，請確認 datas.json 與 texts.json 是否放在根目錄。</div>`;
             }
-
-            renderDeckList();
-            loadDeckToEditor();
         }
 
-        // 動態渲染右側模擬卡池
-        function renderCardPool() {
+        // 渲染卡池清單
+        function renderCardPool(cards) {
             const poolContainer = document.getElementById('cardPool');
             poolContainer.innerHTML = '';
 
-            Object.keys(cardNames).forEach(cardId => {
-                const cardName = cardNames[cardId];
-                console.log(`載入卡池 - 卡號 ID: ${cardId}, 卡名: ${cardName}`);
+            // 限制初始渲染數量以防 DOM 過大，可依需求調整
+            const displayCards = cards.slice(0, 100); 
 
-                const item = document.createElement('div');
-                item.className = 'pool-item';
-                item.draggable = true;
-                item.setAttribute('data-id', cardId);
-                item.setAttribute('data-name', cardName);
-                item.innerText = `${cardName} (${cardId})`;
-
-                item.addEventListener('dragstart', dragStartPool);
-
-                item.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    addCard(cardId, 'main');
-                });
-
-                poolContainer.appendChild(item);
-            });
-        }
-
-        function renderDeckList() {
-            const container = document.getElementById('deckListContainer');
-            container.innerHTML = '';
-            Object.keys(decks).forEach(name => {
-                const div = document.createElement('div');
-                div.className = `deck-item ${name === currentDeckName ? 'active' : ''}`;
-                div.innerText = name;
-                div.onclick = () => {
-                    currentDeckName = name;
-                    renderDeckList();
-                    loadDeckToEditor();
-                };
-                container.appendChild(div);
-            });
-        }
-
-        function loadDeckToEditor() {
-            if (!decks[currentDeckName]) decks[currentDeckName] = { main: [], extra: [], side: [] };
-            const deck = decks[currentDeckName];
-            document.getElementById('deckNameInput').value = currentDeckName;
-
-            renderGrid('mainDeckGrid', deck.main, 'main');
-            renderGrid('extraDeckGrid', deck.extra, 'extra');
-            renderGrid('sideDeckGrid', deck.side, 'side');
-
-            document.getElementById('mainCount').innerText = `${deck.main.length} / 50`;
-            document.getElementById('extraCount').innerText = `${deck.extra.length} / 15`;
-            document.getElementById('sideCount').innerText = `${deck.side.length} / 15`;
-        }
-
-        function renderGrid(gridId, cardArray, type) {
-            const grid = document.getElementById(gridId);
-            grid.innerHTML = '';
-            cardArray.forEach((cardId, index) => {
-                const slot = document.createElement('div');
-                slot.className = 'card-slot';
-                slot.draggable = true;
-                slot.innerHTML = `<span>${cardNames[cardId] || cardId}</span>`;
+            displayCards.forEach(card => {
+                const cardEl = document.createElement('div');
+                cardEl.className = 'card-item';
+                cardEl.innerHTML = `
+                    <span class="card-name">${card.name}</span>
+                    <span class="card-id">[${card.id}]</span>
+                `;
                 
-                slot.addEventListener('dragstart', (e) => {
-                    e.dataTransfer.setData('text/plain', JSON.stringify({
-                        source: 'deck',
-                        fromType: type,
-                        index: index,
-                        cardId: cardId
-                    }));
+                // 點擊加入牌組範例互動
+                cardEl.addEventListener('click', () => {
+                    addCardToDeck(card);
                 });
 
-                slot.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    decks[currentDeckName][type].splice(index, 1);
-                    loadDeckToEditor();
-                    saveCurrentDeck();
-                });
-
-                grid.appendChild(slot);
+                poolContainer.appendChild(cardEl);
             });
         }
 
-        function dragStartPool(e) {
-            const cardId = e.target.getAttribute('data-id');
-            e.dataTransfer.setData('text/plain', JSON.stringify({
-                source: 'pool',
-                cardId: cardId
-            }));
+        function addCardToDeck(card) {
+            const deckList = document.getElementById('deckList');
+            const deckItem = document.createElement('div');
+            deckItem.className = 'card-item';
+            deckItem.innerHTML = `
+                <span>${card.name}</span>
+                <span class="card-id">[${card.id}]</span>
+            `;
+            deckList.appendChild(deckItem);
         }
 
-        function dragOverHandler(e) {
-            e.preventDefault();
-            e.currentTarget.classList.add('drag-over');
-        }
+        // 搜尋監聽
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const keyword = e.target.value.trim().toLowerCase();
+            const filtered = cardMap.filter(card => 
+                card.name.toLowerCase().includes(keyword) || String(card.id).includes(keyword)
+            );
+            renderCardPool(filtered);
+        });
 
-        function dragLeaveHandler(e) {
-            e.currentTarget.classList.remove('drag-over');
-        }
-
-        function dropHandler(e) {
-            e.preventDefault();
-            const grid = e.currentTarget;
-            grid.classList.remove('drag-over');
-            const targetType = grid.getAttribute('data-type');
-
-            try {
-                const data = JSON.parse(e.dataTransfer.getData('text/plain'));
-                const deck = decks[currentDeckName];
-
-                if (data.source === 'pool') {
-                    addCard(data.cardId, targetType);
-                } else if (data.source === 'deck') {
-                    deck[data.fromType].splice(data.index, 1);
-                    if (targetType === 'main' && deck.main.length < 50) deck.main.push(data.cardId);
-                    else if (targetType === 'extra' && deck.extra.length < 15) deck.extra.push(data.cardId);
-                    else if (targetType === 'side' && deck.side.length < 15) deck.side.push(data.cardId);
-                    else {
-                        deck[data.fromType].splice(data.index, 0, data.cardId);
-                        alert('目標牌組已達上限！');
-                    }
-                    loadDeckToEditor();
-                    saveCurrentDeck();
-                }
-            } catch (err) {
-                console.error(err);
-            }
-        }
-
-        function addCard(cardId, type) {
-            const deck = decks[currentDeckName];
-            if (type === 'main' && deck.main.length >= 50) { alert('Main Deck 已達上限 50 張！'); return; }
-            if (type === 'extra' && deck.extra.length >= 15) { alert('Extra Deck 已達上限 15 張！'); return; }
-            if (type === 'side' && deck.side.length >= 15) { alert('Side Deck 已達上限 15 張！'); return; }
-
-            deck[type].push(cardId);
-            loadDeckToEditor();
-            saveCurrentDeck();
-        }
-
-        function createNewDeck() {
-            let name = prompt("請輸入新牌組名稱：", "新牌組");
-            if (!name) return;
-            if (decks[name]) { alert("此名稱已存在！"); return; }
-            decks[name] = { main: [], extra: [], side: [] };
-            currentDeckName = name;
-            renderDeckList();
-            loadDeckToEditor();
-            saveCurrentDeck();
-        }
-
-        function deleteCurrentDeck() {
-            if (Object.keys(decks).length <= 1) { alert("至少需保留一個牌組！"); return; }
-            if (confirm(`確定刪除 ${currentDeckName}？`)) {
-                delete decks[currentDeckName];
-                currentDeckName = Object.keys(decks)[0];
-                renderDeckList();
-                loadDeckToEditor();
-                saveCurrentDeck();
-            }
-        }
-
-        function updateDeckName(newName) {
-            if (!newName || decks[newName]) return;
-            decks[newName] = decks[currentDeckName];
-            delete decks[currentDeckName];
-            currentDeckName = newName;
-            renderDeckList();
-            saveCurrentDeck();
-        }
-
-        function saveCurrentDeck() {
-            localStorage.setItem('ydk_editor_decks', JSON.stringify(decks));
-        }
-
-        function exportDeckYDK() {
-            const deck = decks[currentDeckName];
-            let content = "#created by Web Deck Editor\n#main\n";
-            deck.main.forEach(id => content += id + "\n");
-            content += "#extra\n";
-            deck.extra.forEach(id => content += id + "\n");
-            content += "!side\n";
-            deck.side.forEach(id => content += id + "\n");
-
-            const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${currentDeckName}.ydk`;
-            a.click();
-        }
-
-        // 啟動初始化
-        init();
+        // 初始化執行
+        initDeckEditor();
     </script>
 </body>
 </html>
