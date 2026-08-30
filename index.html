@@ -4,56 +4,118 @@
     <meta charset="UTF-8">
     <title>遊戲王牌組編輯器</title>
     <style>
-        body { font-family: sans-serif; margin: 0; padding: 20px; background: #1e1e1e; color: #fff; }
-        .container { display: flex; gap: 20px; }
-        .pool-section, .deck-section { flex: 1; background: #2d2d2d; padding: 15px; border-radius: 8px; }
-        .card-list { max-height: 600px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; }
+        body { font-family: sans-serif; margin: 0; padding: 20px; background: #1e1e1e; color: #fff; box-sizing: border-box; }
+        .container { display: flex; gap: 20px; height: 85vh; }
+        
+        /* 版面寬度分配 */
+        .left-section { flex: 0 0 20%; background: #2d2d2d; padding: 15px; border-radius: 8px; overflow-y: auto; }
+        .deck-section { flex: 0 0 50%; background: #2d2d2d; padding: 15px; border-radius: 8px; overflow-y: auto; }
+        .pool-section { flex: 0 0 30%; background: #2d2d2d; padding: 15px; border-radius: 8px; display: flex; flex-direction: column; }
+
+        /* 卡池區塊：50%下方 (此處利用 flex-grow 填滿下方空間) */
+        .pool-content-area { flex: 1; display: flex; flex-direction: column; justify-content: space-between; margin-top: 10px; }
+
+        /* 共顯示 4 row，每一個 row 有 4 張卡 (採 Grid 佈局 4x4) */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            grid-template-rows: repeat(4, 1fr);
+            gap: 8px;
+            flex: 1;
+            margin-bottom: 10px;
+        }
+
+        .card-card {
+            background: #3c3c3c;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 4px;
+            text-align: center;
+            font-size: 0.8em;
+            overflow: hidden;
+            border: 1px solid #505050;
+        }
+        .card-card:hover { background: #505050; border-color: #777; }
+        .card-name { font-weight: bold; text-overflow: ellipsis; white-space: nowrap; overflow: hidden; width: 100%; }
+        .card-id { color: #aaa; font-size: 0.7em; }
+
+        /* 通用清單樣式 (左側與牌組區) */
+        .card-list { display: flex; flex-direction: column; gap: 5px; }
         .card-item { background: #3c3c3c; padding: 8px 12px; border-radius: 4px; cursor: pointer; display: flex; justify-content: space-between; }
         .card-item:hover { background: #505050; }
-        .card-id { color: #888; font-size: 0.9em; }
+
+        /* 換頁控制列 */
+        .pagination { display: flex; justify-content: space-between; align-items: center; background: #222; padding: 6px 10px; border-radius: 4px; }
+        .pagination button { background: #444; color: #fff; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+        .pagination button:hover:not(:disabled) { background: #666; }
+        .pagination button:disabled { opacity: 0.4; cursor: not-allowed; }
     </style>
 </head>
 <body>
 
     <h1>牌組編輯器</h1>
     <div class="container">
-        <!-- 卡池區 -->
-        <div class="pool-section">
-            <h3>卡池列表</h3>
-            <input type="text" id="searchInput" placeholder="搜尋卡名或卡號..." style="width: 100%; padding: 8px; margin-bottom: 10px; box-sizing: border-box;">
-            <div id="cardPool" class="card-list">
-                <!-- 動態載入卡片 -->
+        <!-- 左側功能區 (佔 20%) -->
+        <div class="left-section">
+            <h3>控制與功能</h3>
+            <p style="font-size: 0.9em; color: #aaa;">在此可放置檔案匯入、匯出 .ydk 或牌組分類等功能。</p>
+            <div class="card-list" id="leftFunctionList">
+                <div class="card-item"><span>清空牌組</span></div>
+                <div class="card-item"><span>匯出 YDK</span></div>
             </div>
         </div>
 
-        <!-- 牌組區 -->
+        <!-- 牌組區 (佔 50%) -->
         <div class="deck-section">
             <h3>我的牌組</h3>
             <div id="deckList" class="card-list">
                 <!-- 放置已選卡片 -->
             </div>
         </div>
+
+        <!-- 卡池區 (佔寬度 30%) -->
+        <div class="pool-section">
+            <h3>卡池列表</h3>
+            <input type="text" id="searchInput" placeholder="搜尋卡名或卡號..." style="width: 100%; padding: 6px; box-sizing: border-box;">
+            
+            <!-- 50% 下方的卡片顯示與換頁系統 -->
+            <div class="pool-content-area">
+                <!-- 4 row x 4 張卡 = 16張/頁 -->
+                <div id="cardGrid" class="card-grid"></div>
+                
+                <!-- 換頁導覽列 -->
+                <div class="pagination">
+                    <button id="prevBtn" onclick="changePage(-1)">上一頁</button>
+                    <span id="pageInfo" style="font-size: 0.85em;">第 1 / 1 頁</span>
+                    <button id="nextBtn" onclick="changePage(1)">下一頁</button>
+                </div>
+            </div>
+        </div>
     </div>
 
     <script>
-        let datasData = [];
-        let textsData = [];
-        let cardMap = new Map();
+        let cardMap = [];
+        let filteredCards = [];
+        let currentPage = 1;
+        const pageSize = 16; // 4 row * 4 張卡 = 16 張
 
         async function initDeckEditor() {
             try {
-                // 同步讀取根目錄下的 datas.json 與 texts.json
                 const [datasRes, textsRes] = await Promise.all([
                     fetch('datas.json'),
                     fetch('texts.json')
                 ]);
 
                 if (!datasRes.ok || !textsRes.ok) {
-                    throw new Error('無法順利載入 datas.json 或 texts.json 檔案');
+                    throw new Error('無法載入 datas.json 或 texts.json');
                 }
 
-                datasData = await datasRes.json();
-                textsData = await textsRes.json();
+                const datasData = await datasRes.json();
+                const textsData = await textsRes.json();
 
                 // 建立 texts 的 Map 加速對應 (ID -> name)
                 const textMap = new Map();
@@ -61,47 +123,56 @@
                     textMap.set(item.id, item.name);
                 });
 
-                // 組合資料：將 datas 與 texts 透過 id 結合
+                // 結合 datas 與 texts 透過 id 抓取卡名
                 cardMap = datasData.map(card => ({
                     id: card.id,
                     name: textMap.get(card.id) || "未知卡片",
                     atk: card.atk,
                     def: card.def,
-                    level: card.level,
-                    race: card.race,
-                    attribute: card.attribute
+                    level: card.level
                 }));
 
-                renderCardPool(cardMap);
+                filteredCards = cardMap;
+                renderCardPool();
             } catch (error) {
-                console.error("載入卡片資料失敗：", error);
-                document.getElementById('cardPool').innerHTML = `<div style="color: #ff6b6b; padding: 10px;">讀取失敗，請確認 datas.json 與 texts.json 是否放在根目錄。</div>`;
+                console.error("初始化失敗：", error);
+                document.getElementById('cardGrid').innerHTML = `<div style="grid-column: span 4; color: #ff6b6b; text-align:center;">讀取失敗，請確認根目錄是否有 json 檔案</div>`;
             }
         }
 
-        // 渲染卡池清單
-        function renderCardPool(cards) {
-            const poolContainer = document.getElementById('cardPool');
-            poolContainer.innerHTML = '';
+        // 渲染卡池網格與換頁
+        function renderCardPool() {
+            const gridContainer = document.getElementById('cardGrid');
+            gridContainer.innerHTML = '';
 
-            // 限制初始渲染數量以防 DOM 過大，可依需求調整
-            const displayCards = cards.slice(0, 100); 
+            const totalPages = Math.ceil(filteredCards.length / pageSize) || 1;
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
 
-            displayCards.forEach(card => {
+            const start = (currentPage - 1) * pageSize;
+            const end = start + pageSize;
+            const currentCards = filteredCards.slice(start, end);
+
+            currentCards.forEach(card => {
                 const cardEl = document.createElement('div');
-                cardEl.className = 'card-item';
+                cardEl.className = 'card-card';
                 cardEl.innerHTML = `
-                    <span class="card-name">${card.name}</span>
+                    <span class="card-name" title="${card.name}">${card.name}</span>
                     <span class="card-id">[${card.id}]</span>
                 `;
-                
-                // 點擊加入牌組範例互動
-                cardEl.addEventListener('click', () => {
-                    addCardToDeck(card);
-                });
-
-                poolContainer.appendChild(cardEl);
+                cardEl.addEventListener('click', () => addCardToDeck(card));
+                gridContainer.appendChild(cardEl);
             });
+
+            // 更新換頁按鈕狀態與頁碼資訊
+            document.getElementById('pageInfo').innerText = `第 ${currentPage} / ${totalPages} 頁`;
+            document.getElementById('prevBtn').disabled = (currentPage === 1);
+            document.getElementById('nextBtn').disabled = (currentPage === totalPages || totalPages === 0);
+        }
+
+        function changePage(direction) {
+            currentPage += direction;
+            renderCardPool();
         }
 
         function addCardToDeck(card) {
@@ -115,16 +186,16 @@
             deckList.appendChild(deckItem);
         }
 
-        // 搜尋監聽
+        // 搜尋即時過濾並重設回第一頁
         document.getElementById('searchInput').addEventListener('input', (e) => {
             const keyword = e.target.value.trim().toLowerCase();
-            const filtered = cardMap.filter(card => 
+            filteredCards = cardMap.filter(card => 
                 card.name.toLowerCase().includes(keyword) || String(card.id).includes(keyword)
             );
-            renderCardPool(filtered);
+            currentPage = 1;
+            renderCardPool();
         });
 
-        // 初始化執行
         initDeckEditor();
     </script>
 </body>
