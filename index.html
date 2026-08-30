@@ -234,44 +234,43 @@
         };
         let currentDeckName = Object.keys(decks)[0] || "新牌組";
 
-        // 用來存放從 JSON 讀取並合併後的對應表 (key: id, value: name)
+        // 用來存放從 datas.json 與 texts.json 讀取並合併後的對應表 (key: id, value: name)
         let cardNames = {};
 
         async function init() {
             try {
-                // 同時讀取根目錄下的 cards.json 與 sets.json
-                const [cardsRes, setsRes] = await Promise.all([
-                    fetch('cards.json'),
-                    fetch('sets.json')
+                // 同時讀取根目錄下的 datas.json 與 texts.json
+                const [datasRes, textsRes] = await Promise.all([
+                    fetch('datas.json'),
+                    fetch('texts.json')
                 ]);
 
-                const cardsData = await cardsRes.json();
-                const setsData = await setsRes.json();
+                const datasData = await datasRes.json();
+                const textsData = await textsRes.json();
 
-                // 處理 cards.json 並建立對應表（假設資料格式是陣列包含 { id, name }）
-                if (Array.isArray(cardsData)) {
-                    cardsData.forEach(card => {
-                        cardNames[card.id] = card.name;
+                // 處理 datas.json
+                if (Array.isArray(datasData)) {
+                    datasData.forEach(card => {
+                        if (card.id && card.name) cardNames[card.id] = card.name;
                     });
-                } else if (typeof cardsData === 'object') {
-                    // 如果本身就是物件格式 { "id": "name" }
-                    Object.assign(cardNames, cardsData);
+                } else if (typeof datasData === 'object') {
+                    Object.assign(cardNames, datasData);
                 }
 
-                // 處理 sets.json 並建立對應表
-                if (Array.isArray(setsData)) {
-                    setsData.forEach(card => {
-                        cardNames[card.id] = card.name;
+                // 處理 texts.json
+                if (Array.isArray(textsData)) {
+                    textsData.forEach(card => {
+                        if (card.id && card.name) cardNames[card.id] = card.name;
                     });
-                } else if (typeof setsData === 'object') {
-                    Object.assign(cardNames, setsData);
+                } else if (typeof textsData === 'object') {
+                    Object.assign(cardNames, textsData);
                 }
 
                 // 渲染模擬卡池畫面
                 renderCardPool();
 
             } catch (error) {
-                console.error('讀取 JSON 失敗，請確認檔案是否存在於根目錄或是否透過 Live Server 開啟：', error);
+                console.error('讀取 JSON 失敗，請確認 datas.json 與 texts.json 是否存在於根目錄，且是否透過 Live Server 開啟：', error);
             }
 
             renderDeckList();
@@ -283,7 +282,6 @@
             const poolContainer = document.getElementById('cardPool');
             poolContainer.innerHTML = '';
 
-            // 走訪合併後的 cardNames 把每一張卡印出來
             Object.keys(cardNames).forEach(cardId => {
                 const cardName = cardNames[cardId];
                 console.log(`載入卡池 - 卡號 ID: ${cardId}, 卡名: ${cardName}`);
@@ -295,10 +293,8 @@
                 item.setAttribute('data-name', cardName);
                 item.innerText = `${cardName} (${cardId})`;
 
-                // 拖曳開始
                 item.addEventListener('dragstart', dragStartPool);
 
-                // 卡池區右鍵：直接加到 Main 牌組
                 item.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     addCard(cardId, 'main');
@@ -347,7 +343,6 @@
                 slot.draggable = true;
                 slot.innerHTML = `<span>${cardNames[cardId] || cardId}</span>`;
                 
-                // 拖曳開始
                 slot.addEventListener('dragstart', (e) => {
                     e.dataTransfer.setData('text/plain', JSON.stringify({
                         source: 'deck',
@@ -357,7 +352,6 @@
                     }));
                 });
 
-                // 中央牌組區右鍵：直接從牌組中移除
                 slot.addEventListener('contextmenu', (e) => {
                     e.preventDefault();
                     decks[currentDeckName][type].splice(index, 1);
